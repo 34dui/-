@@ -1,0 +1,64 @@
+1、generate_ego_pose.py：从原始bag中读取位姿信息，生成ego_pose.json文件。坐标系转换：rtk坐标+偏移-->自车坐标-->UTM坐标。通过提取关键帧图片的时间戳与原始bag包的时间戳进行匹配（2微秒以内），生成ego_pose.json。
+有新的数据，要创建新的文件，更改：
+    base_path = "/mnt/d/ROS_BAG"  #所对应的整个文件（此处为D盘下的ROS_BAG在的路径）
+   # bag_files里是bag包对应的关键帧，data_dirs 里是关键帧的路径
+    bag_files = {
+        "ximen-1": os.path.join(base_path, "ximen-1.bag"),
+        "xiulu-2": os.path.join(base_path, "xiulu-2.bag")
+    }
+    data_dirs = {
+        "ximen-1": os.path.join(base_path, "nuscenes-v2-1", "samples"),
+        "xiulu-2": os.path.join(base_path, "nuscenes-v2-2", "samples")
+    }
+    output_json = os.path.join(base_path, "nuscenes_v2-all", "v1.0-mini", "ego_pose.json")
+
+    # 后轴中心到天线相位中心的偏移（车辆坐标系：x前，y左，z上）
+    OFFSET_ANTENNA_VEHICLE = np.array([0.70, -0.22, 1.53])   # 单位：米
+2、generate_scene_and_sample.py：生成scene.json、sample.json文件。通过提取关键帧图片的时间戳与原始bag包的时间戳进行匹配（2微秒以内），生成sample.json。同时，以20s为一个场景进行划分，生成scene.json
+有新的数据，要创建新的文件，更改：
+    base_path = "/mnt/d/ROS_BAG"
+    log_json_path = os.path.join(base_path, "nuscenes_v2-all", "v1.0-mini", "log.json") #log.json的路径
+    output_scene_json = os.path.join(base_path, "nuscenes_v2-all", "v1.0-mini", "scene.json")
+    output_sample_json = os.path.join(base_path, "nuscenes_v2-all", "v1.0-mini", "sample.json")
+
+    # 数据目录与 logfile 的对应关系
+    scene_to_logfile = {
+        "ximen-1": "ximen-1.bag",
+        "xiulu-2": "xiulu-2.bag"
+    }
+    data_dirs = {
+        "ximen-1": os.path.join(base_path, "nuscenes-v2-1", "samples"),
+        "xiulu-2": os.path.join(base_path, "nuscenes-v2-2", "samples")
+    }
+3、generate_sample_data.py：生成sample_data.json文件。读取ego_pose.json、scene.json、sample.json、calibrated_sensor.json和关键帧图片及点云文件，获取并匹配相关信息，生成sample_data.json。
+有新的数据，要创建新的文件，更改：
+ base_path = "/mnt/d/ROS_BAG" #所对应的整个文件（此处为D盘下的ROS_BAG在的路径）
+ v1_mini_path = os.path.join(base_path, "nuscenes_v2-all", "v1.0-mini") #json文件在ROS_BAG的路径
+ # 定义两个数据目录，关键帧在ROS_BAG的路径
+    data_dirs = [
+        os.path.join(base_path, "nuscenes-v2-1", "samples"),
+        os.path.join(base_path, "nuscenes-v2-2", "samples")
+    ]
+4、generate_nuscenes_annotations.py：生成instance.json、sample_annotation.json。
+有新的数据，要创建新的文件，更改：
+# ==================== 配置参数 ====================
+NUSCENES_ROOT = "/mnt/d/ROS_BAG/nuscenes_v2-all"
+LABEL_DIRS = [
+    "/mnt/d/ROS_BAG/win/label-v1",
+    "/mnt/d/ROS_BAG/win/label-v2-1",
+    "/mnt/d/ROS_BAG/win/label-v2-2"
+]
+VERSION = "v1.0-mini"
+5、add_sweeps_to_nuscenes.py：在完成上述文件的建立后，要加入sweeps数据，用此代码。
+有新的数据，要创建新的文件，更改：
+# ---------- 硬编码路径 ----------
+DATASET_ROOT = "/mnt/d/ROS_BAG/nuscenes_v2-all"          # 数据集根目录
+BAG_DIR = "/mnt/d/ROS_BAG"                               # bag文件所在目录
+BAG_FILES = ["ximen-1.bag", "xiulu-2.bag"]               # bag文件名列表
+6、rebuild_sample_data_linked_list.py、add_lidar_width_height.py：上述代码生成的文件有问题：sample_data.json文件应该是以20s为一个场景的，但上述代码生成的sample_data.json是一个场景（prev、next跨场景了）；同时，sample_data.json文件中的点云数据没有    "width"、  "height"字段。这两个代码是修复这两个问题的。
+有新的数据，要对创建的新的文件进行修复，更改：
+SAMPLE_DATA_PATH = "/mnt/d/ROS_BAG/nuscenes_v2-all/v1.0-mini/sample_data.json"
+SAMPLE_PATH = "/mnt/d/ROS_BAG/nuscenes_v2-all/v1.0-mini/sample.json"
+
+# 请根据实际路径修改
+SAMPLE_DATA_PATH = "D:/ROS_BAG/nuscenes_v2-all/v1.0-mini/sample_data.json"
